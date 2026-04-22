@@ -1,0 +1,80 @@
+project:
+  name: multilingual-fake-news-detection
+  version: 1.0.0
+
+server:
+  host: 0.0.0.0
+  port: 8000
+
+languages:
+  supported:
+    - en
+    - hi
+    - bn
+    - es
+    - fr
+  fallback_translation: true
+
+constraints:
+  max_latency_seconds: 3
+  max_articles: 5
+  max_timeout_seconds: 3
+
+models:
+  embeddings:
+    name: intfloat/multilingual-e5-base
+    type: sentence-transformer
+
+  stance_detection:
+    name: joeddav/xlm-roberta-large-xnli
+    type: nli
+
+  classification:
+    name: facebook/bart-large-mnli
+    type: zero-shot
+
+  language_detection:
+    name: papluca/xlm-roberta-base-language-detection
+    type: classification
+
+data_sources:
+  primary_news_api:
+    name: Knowivate
+    endpoint: https://news.knowivate.com/api/latest
+    auth_required: false
+
+  backup_news_api:
+    name: NewsData.io
+    endpoint: https://newsdata.io/api/1/news
+    auth_required: true
+    api_key_env: NEWSDATA_API_KEY
+
+  fallback_news_api:
+    name: GNews
+    endpoint: https://gnews.io/api/v4/search
+    auth_required: true
+    api_key_env: GNEWS_API_KEY
+
+  trusted_domains:
+    - bbc.com
+    - reuters.com
+    - thehindu.com
+    - indianexpress.com
+    - ndtv.com
+
+scoring:
+  weights:
+    stance: 0.5
+    similarity: 0.3
+    classification: 0.2
+
+performance:
+  cache_enabled: true
+  max_workers: 4
+
+security:
+  rate_limit_per_minute: 30
+  input_max_length: 5000
+
+logging:
+  level: INFO

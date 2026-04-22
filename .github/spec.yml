@@ -1,0 +1,177 @@
+project:
+  name: multilingual-fake-news-detection
+  version: 1.0.0
+  description: >
+    Multilingual Fake News Detection System using pretrained open-source models,
+    Indian news APIs, and evidence-based verification.
+
+deployment:
+  type: local
+  framework: fastapi
+  mode: async
+  expected_traffic: medium
+
+languages:
+  supported:
+    - en   # English
+    - hi   # Hindi
+    - bn   # Bengali
+    - es   # Spanish
+    - fr   # French
+  fallback_translation: true
+
+constraints:
+  training_allowed: false
+  open_source_only: true
+  max_latency_seconds: 3
+  max_articles: 5
+  max_timeout_seconds: 3
+
+models:
+  embeddings:
+    name: intfloat/multilingual-e5-base
+    type: sentence-transformer
+    load: local
+    usage: semantic_similarity
+
+  stance_detection:
+    name: joeddav/xlm-roberta-large-xnli
+    type: nli
+    load: local
+    usage: support_contradict_neutral
+
+  classification:
+    name: facebook/bart-large-mnli
+    type: zero-shot
+    load: local
+    usage: fake_vs_real
+
+  language_detection:
+    name: papluca/xlm-roberta-base-language-detection
+    type: classification
+    load: local
+
+  translation:
+    name: Helsinki-NLP/opus-mt
+    type: seq2seq
+    optional: true
+
+pipeline:
+  steps:
+    - language_detection
+    - translation_optional
+    - query_generation
+    - news_search
+    - source_filtering
+    - content_extraction
+    - embedding_similarity
+    - stance_detection
+    - classification
+    - credibility_scoring
+    - response_generation
+
+data_sources:
+  primary_news_api:
+    name: Knowivate
+    endpoint: https://news.knowivate.com/api/latest
+    auth_required: false
+
+  backup_news_api:
+    name: NewsData.io
+    endpoint: https://newsdata.io/api/1/news
+    auth_required: true
+
+  fallback_news_api:
+    name: GNews
+    endpoint: https://gnews.io/api/v4/search
+    auth_required: true
+
+  trusted_domains:
+    - bbc.com
+    - reuters.com
+    - thehindu.com
+    - indianexpress.com
+    - ndtv.com
+
+modules:
+  language:
+    file: src/language/detector.py
+
+  retrieval:
+    files:
+      - src/retrieval/news_api.py
+      - src/retrieval/scraper.py
+
+  similarity:
+    file: src/similarity/embedder.py
+
+  stance:
+    file: src/stance/xnli_model.py
+
+  classification:
+    file: src/classification/zero_shot.py
+
+  scoring:
+    file: src/scoring/credibility.py
+
+  pipeline:
+    file: src/pipeline/orchestrator.py
+
+api:
+  endpoints:
+    - path: /
+      method: GET
+      description: health_check
+
+    - path: /predict
+      method: POST
+      description: fake_news_prediction
+      request:
+        text: string
+      response:
+        prediction: string
+        confidence: float
+        evidence: list
+        explanation: string
+
+performance:
+  caching: true
+  cache_type: in_memory
+  async_processing: true
+  batching: limited
+  max_workers: 4
+
+scoring:
+  weights:
+    stance: 0.5
+    similarity: 0.3
+    classification: 0.2
+
+security:
+  rate_limit: true
+  input_validation: true
+  timeout_seconds: 3
+
+logging:
+  enabled: true
+  level: info
+
+explainability:
+  enabled: true
+  methods:
+    - similarity_scores
+    - stance_labels
+    - model_confidence
+
+fallback_strategy:
+  news_api:
+    order:
+      - Knowivate
+      - NewsData.io
+      - GNews
+
+future_scope:
+  - add_more_languages
+  - improve_source_credibility_scoring
+  - real_time_social_media_integration
+  - graph_based_fake_news_detection

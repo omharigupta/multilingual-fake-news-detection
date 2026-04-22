@@ -1,0 +1,14 @@
+services:
+  fake-news-api:
+    build: .
+    container_name: fake-news-detection
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - model-cache:/root/.cache
+    restart: unless-stopped
+
+volumes:
+  model-cache:
